@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>黒潮館の夜</title>
+  <!-- フォント（ネットにつながっていない時は、端末の明朝体が使われます） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===== タイトル画面 ===== -->
+  <div id="title-screen" class="screen active">
+    <div class="title-box">
+      <h1 class="title-logo">黒潮館の夜</h1>
+      <p class="title-sub">― Kuroshio-kan no Yoru ―</p>
+      <div class="title-menu">
+        <button id="btn-start" class="title-btn">はじめから</button>
+        <button id="btn-continue" class="title-btn">つづきから</button>
+        <button id="btn-endings" class="title-btn">エンディング一覧</button>
+        <button id="btn-flowchart" class="title-btn">フローチャート</button>
+        <button id="btn-settings" class="title-btn">設定</button>
+        <!-- すべてのエンディングを見ると表示される -->
+        <button id="btn-extras" class="title-btn extras-btn" hidden>おまけ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ゲーム画面 ===== -->
+  <div id="game-screen" class="screen">
+    <!-- 揺れ演出のとき、この stage ごと揺らす -->
+    <div id="stage">
+      <div id="bg-layer"></div>          <!-- 背景 -->
+      <div id="chara-layer">             <!-- 人物シルエット（左・中央・右） -->
+        <div class="chara-slot" data-pos="left"></div>
+        <div class="chara-slot" data-pos="center"></div>
+        <div class="chara-slot" data-pos="right"></div>
+      </div>
+      <div id="dim-layer"></div>         <!-- 文字を読みやすくする半透明の黒 -->
+      <div id="blackout-layer"></div>    <!-- 暗転 -->
+      <div id="blood-layer"></div>       <!-- 血しぶき風の赤 -->
+      <div id="text-layer"></div>        <!-- 本文 -->
+    </div>
+    <div id="flash-layer"></div>         <!-- 白/赤フラッシュ -->
+    <div id="choice-layer"></div>        <!-- 選択肢 -->
+    <div id="ending-layer"></div>        <!-- エンディング表示 -->
+
+    <!-- 右下の操作ボタン -->
+    <div id="control-bar">
+      <button id="btn-log">ログ</button>
+      <button id="btn-auto">オート</button>
+      <button id="btn-skip">スキップ</button>
+      <button id="btn-qsave">Qセーブ</button>
+      <button id="btn-qload">Qロード</button>
+    </div>
+
+    <!-- 右上のメニューボタンとメニュー -->
+    <button id="menu-btn" aria-label="メニュー">≡</button>
+    <div id="menu-panel">
+      <div class="menu-box">
+        <button class="menu-item" id="menu-save">セーブ</button>
+        <button class="menu-item" id="menu-load">ロード</button>
+        <button class="menu-item" id="menu-log">バックログ</button>
+        <button class="menu-item" id="menu-settings">設定</button>
+        <button class="menu-item" id="menu-title">タイトルへ戻る</button>
+        <button class="menu-item" id="menu-close">閉じる</button>
+      </div>
+    </div>
+
+    <div id="error-bar"></div>           <!-- シナリオの書き間違いなどを知らせる帯 -->
+  </div>
+
+  <!-- ===== ここから下は、画面の上に重ねて出す画面 ===== -->
+
+  <!-- 名前入力 -->
+  <div id="name-screen" class="overlay">
+    <div class="panel small">
+      <h2 class="panel-title">主人公の名前</h2>
+      <div class="name-row">
+        <label>姓<input id="name-sei" type="text" maxlength="6" autocomplete="off"></label>
+        <label>名<input id="name-mei" type="text" maxlength="6" autocomplete="off"></label>
+      </div>
+      <p class="note">本文では主に「名」で呼ばれます。空欄のときは初期の名前になります。</p>
+      <div class="btn-row">
+        <button class="panel-btn" id="name-back">もどる</button>
+        <button class="panel-btn primary" id="name-ok">この名前ではじめる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- セーブ・ロード -->
+  <div id="saveload-screen" class="overlay">
+    <div class="panel wide">
+      <div class="panel-head">
+        <h2 class="panel-title" id="saveload-title">セーブ</h2>
+        <button class="close-btn" id="saveload-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="slot-list" class="slot-list"></div>
+    </div>
+  </div>
+
+  <!-- 設定 -->
+  <div id="settings-screen" class="overlay">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">設定</h2>
+        <button class="close-btn" id="settings-close" aria-label="閉じる">×</button>
+      </div>
+      <div class="setting-list">
+        <div class="setting-row">
+          <span class="setting-name">文字の速さ</span>
+          <input type="range" id="set-speed" min="0" max="10" step="1">
+          <span class="setting-value" id="val-speed"></span>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">オートの待ち時間</span>
+          <input type="range" id="set-auto" min="500" max="5000" step="250">
+          <span class="setting-value" id="val-auto"></span>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">BGM の音量</span>
+          <input type="range" id="set-bgm" min="0" max="100" step="5">
+          <span class="setting-value" id="val-bgm"></span>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">効果音の音量</span>
+          <input type="range" id="set-se" min="0" max="100" step="5">
+          <span class="setting-value" id="val-se"></span>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">未読もスキップ</span>
+          <div class="toggle-group" id="set-unread">
+            <button data-value="false">しない</button>
+            <button data-value="true">する</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">文字の大きさ</span>
+          <div class="toggle-group" id="set-font">
+            <button data-value="small">小</button>
+            <button data-value="medium">中</button>
+            <button data-value="large">大</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">周回の記録</span>
+          <button class="panel-btn" id="set-reset">既読・エンディング・フローチャートの記録を消す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- バックログ -->
+  <div id="backlog-screen" class="overlay">
+    <div class="panel wide tall">
+      <div class="panel-head">
+        <h2 class="panel-title">バックログ</h2>
+        <button class="close-btn" id="backlog-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="backlog-list" class="backlog-list"></div>
+    </div>
+  </div>
+
+  <!-- エンディング一覧 -->
+  <div id="endings-screen" class="overlay">
+    <div class="panel wide">
+      <div class="panel-head">
+        <h2 class="panel-title">エンディング一覧 <span id="endings-count" class="count"></span></h2>
+        <button class="close-btn" id="endings-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="endings-list" class="endings-list"></div>
+    </div>
+  </div>
+
+  <!-- フローチャート -->
+  <div id="flowchart-screen" class="overlay">
+    <div class="panel wide tall">
+      <div class="panel-head">
+        <h2 class="panel-title">フローチャート</h2>
+        <button class="close-btn" id="flowchart-close" aria-label="閉じる">×</button>
+      </div>
+      <p class="note">到達したシーンをクリックすると、そこから始められます。</p>
+      <div id="flowchart-area" class="flowchart-area"></div>
+    </div>
+  </div>
+
+  <!-- おまけ -->
+  <div id="extras-screen" class="overlay">
+    <div class="panel wide tall">
+      <div class="panel-head">
+        <h2 class="panel-title">おまけ</h2>
+        <button class="close-btn" id="extras-close" aria-label="閉じる">×</button>
+      </div>
+      <div id="extras-list" class="backlog-list"></div>
+    </div>
+  </div>
+
+  <!-- 確認（はい／いいえ） -->
+  <div id="confirm-dialog" class="overlay">
+    <div class="panel small">
+      <p id="confirm-msg" class="confirm-msg"></p>
+      <div class="btn-row">
+        <button class="panel-btn" id="confirm-no">いいえ</button>
+        <button class="panel-btn primary" id="confirm-yes">はい</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 小さなお知らせ -->
+  <div id="toast"></div>
+
+  <!-- ===== 読み込み順が大事です =====
+       1. シナリオ設定（キャラ・背景・エンディングの一覧）
+       2. シナリオ本体
+       3. エンジン（プログラム） -->
+  <script src="scenario/config.js"></script>
+  <script src="scenario/prologue.js"></script>
+  <script src="scenario/ch1.js"></script>
+  <script src="scenario/ch2.js"></script>
+  <script src="scenario/ch3.js"></script>
+  <script src="scenario/ch4.js"></script>
+  <script src="scenario/horror.js"></script>
+  <script src="scenario/extras.js"></script>
+
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/flowchart.js"></script>
+  <script src="js/screens.js"></script>
+  <script>
+    // すべて読み込んだら画面の準備をする
+    Screens.init();
+  </script>
+</body>
+</html>

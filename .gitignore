@@ -1,0 +1,14 @@
+# GitHub にのせないファイル（ネタバレ・開発用）
+# ここに書いたファイルは、パソコンには残りますが、Web には公開されません。
+
+# ネタバレを含む資料
+PLOT.md
+REQUIREMENTS.md
+
+# Claude Code 用の設定・ルール
+CLAUDE.md
+.claude/
+
+# 開発用の道具（チェックページ・スマホ配信）
+tools/
+*.bat
